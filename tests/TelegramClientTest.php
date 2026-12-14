@@ -187,7 +187,7 @@ it('logs warning when all retries exhausted on network exception', function (): 
     $logger = Mockery::mock(LoggerInterface::class);
     $logger->shouldReceive('warning')->once();
     Log::shouldReceive('channel')->with('single')->andReturn($logger);
-    Http::fake(fn () => throw new RuntimeException('Connection failed'));
+    Http::fake(fn (): never => throw new RuntimeException('Connection failed'));
 
     $client = new TelegramClient(token: 'bot-token', chatId: '12345');
     $client->send('Hello');
