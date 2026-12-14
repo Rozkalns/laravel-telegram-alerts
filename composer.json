@@ -25,10 +25,10 @@
         "livewire/livewire": "^4.4",
         "orchestra/testbench": "^11.0",
         "peckphp/peck": "^0.3.0",
-        "pestphp/pest": "^4.1.0",
-        "pestphp/pest-plugin-type-coverage": "^4.0.2",
+        "pestphp/pest": "^5.4",
+        "pestphp/pest-plugin-type-coverage": "^5.1",
         "phpstan/phpstan": "^2.4.0",
-        "rector/rector": "^2.1.7",
+        "rector/rector": "^2.9.5",
         "symfony/var-dumper": "^8.0.8"
     },
     "autoload": {
