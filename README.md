@@ -194,10 +194,15 @@ php artisan tinker --execute 'throw new Exception("glitchtip test");'
 📄 `app/Http/Controllers/OrderController.php:42`
 💥 `Error`
 
+👤 #42
+🧩 `pages::orders.edit`
+
 📍 https://myapp.com (production)
 🏷️ `a1b2c3d`
 🕐 2026-05-19 10:06:55 UTC
 ```
+
+`👤` is the signed-in user's ID and `🧩` the Livewire component. Names, emails and page paths are left out on purpose: the message leaves your app. A line with nothing to show is not sent.
 
 ### Deploy notification
 
