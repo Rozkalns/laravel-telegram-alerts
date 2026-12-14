@@ -94,3 +94,36 @@ it('includes app url and environment in the message', function (): void {
     Http::assertSent(fn ($request): bool => str_contains((string) $request['text'], 'https://test.example.com')
         && str_contains((string) $request['text'], 'testing'));
 });
+
+it('names the user by ID and the livewire component without its page path', function (): void {
+    $handler = new TelegramHandler(app(TelegramClient::class));
+
+    $handler->handle(makeLogRecord('Boom', [
+        'userId' => 42,
+        'livewire_components' => ['pages::orders.edit @ /o/secret-token/edit', 'pages::orders.edit @ /o/other-token/edit'],
+    ]));
+
+    Http::assertSent(fn ($request): bool => str_contains((string) $request['text'], "👤 #42\n🧩 <code>pages::orders.edit</code>\n\n📍")
+        && ! str_contains((string) $request['text'], 'token'));
+});
+
+it('shows a string user ID', function (): void {
+    $handler = new TelegramHandler(app(TelegramClient::class));
+
+    $handler->handle(makeLogRecord('Boom', ['userId' => '01JABC']));
+
+    Http::assertSent(fn ($request): bool => str_contains((string) $request['text'], '👤 #01JABC'));
+});
+
+it('leaves the user and component lines out when the context has none', function (array $context): void {
+    $handler = new TelegramHandler(app(TelegramClient::class));
+
+    $handler->handle(makeLogRecord('Boom', $context));
+
+    Http::assertSent(fn ($request): bool => ! str_contains((string) $request['text'], '👤')
+        && ! str_contains((string) $request['text'], '🧩'));
+})->with([
+    'no context' => [[]],
+    'empty values' => [['userId' => '', 'livewire_components' => []]],
+    'unexpected types' => [['userId' => ['x'], 'livewire_components' => 'x']],
+]);

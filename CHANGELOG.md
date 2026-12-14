@@ -2,6 +2,16 @@
 
 All notable changes to `rozkalns/laravel-telegram-alerts` will be documented in this file.
 
+## v0.12.1
+
+### Added
+
+- **Error alerts name the user and the Livewire component.** An error alert shows `👤 #42`, the signed-in user's ID that Laravel adds to the log context of an exception, and `🧩 <code>…</code>` for each Livewire component of the request. Only the ID is sent, never a name or email, and the component goes without its page path, which can hold a secret link token. A guest, a command or a non-Livewire request gets no such line.
+
+### Upgrade notes
+
+Nothing to do: `^0.12` allows 0.12.1, so `composer update rozkalns/laravel-telegram-alerts` picks it up. A test that asserts an error alert's full text now sees the extra lines.
+
 ## v0.12.0
 
 ### Added
