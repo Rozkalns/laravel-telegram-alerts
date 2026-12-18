@@ -62,6 +62,4 @@ it('skips sending during maintenance mode', function (): void {
 
     Queue::assertNothingPushed();
     Http::assertNothingSent();
-
-    $this->app->maintenanceMode()->deactivate();
 });
