@@ -17,6 +17,11 @@ abstract class TestCase extends BaseTestCase
         return [LivewireServiceProvider::class, TelegramAlertsServiceProvider::class];
     }
 
+    protected function defineEnvironment($app): void
+    {
+        $app['config']->set('app.maintenance', ['driver' => 'cache', 'store' => 'array']);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
