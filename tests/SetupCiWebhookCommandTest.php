@@ -2,28 +2,20 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 
 beforeEach(function (): void {
+    $this->root = sys_get_temp_dir().'/telegram-setup-test-'.uniqid('', true);
+    mkdir($this->root);
+    app()->setBasePath($this->root);
+
     $this->envPath = base_path('.env');
     file_put_contents($this->envPath, "APP_NAME=TestApp\n");
 });
 
 afterEach(function (): void {
-    if (file_exists($this->envPath)) {
-        unlink($this->envPath);
-    }
-
-    $workflowDir = base_path('.github/workflows');
-    if (is_dir($workflowDir)) {
-        array_map(unlink(...), glob($workflowDir.'/*.yml') ?: []);
-        @rmdir($workflowDir);
-    }
-
-    $githubDir = base_path('.github');
-    if (is_dir($githubDir)) {
-        @rmdir($githubDir);
-    }
+    File::deleteDirectory($this->root);
 });
 
 function fakeNoGithub(): void
