@@ -185,7 +185,9 @@ it('logs warning when all retries exhausted on 5xx', function (): void {
 it('logs warning when all retries exhausted on network exception', function (): void {
     Sleep::fake();
     $logger = Mockery::mock(LoggerInterface::class);
-    $logger->shouldReceive('warning')->once();
+    $logger->shouldReceive('warning')->once()->withArgs(
+        fn (string $message, array $context): bool => $context['exception']->getMessage() === 'Connection failed',
+    );
     Log::shouldReceive('channel')->with('single')->andReturn($logger);
     Http::fake(fn (): never => throw new RuntimeException('Connection failed'));
 

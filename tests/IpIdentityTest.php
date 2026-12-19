@@ -261,3 +261,15 @@ it('confirms an ipv6 caller against aaaa records only', function (): void {
 
     expect(identity($resolver)->identify('2001:db8::')->isVerifiedBot())->toBeTrue();
 });
+
+it('keeps cached facts apart per address and per network', function (): void {
+    $resolver = googlebotResolver();
+    $resolver->ptr['1.2.0.192.in-addr.arpa'] = 'host.example.org';
+    $resolver->txt['1.2.0.192.origin.asn.cymru.com'] = ['64496 | 192.0.2.0/24 | US | arin | 2006-09-13'];
+    $resolver->txt['AS64496.asn.cymru.com'] = ['64496 | US | arin | 2010-01-01 | EXAMPLE, US'];
+
+    $identity = identity($resolver);
+
+    expect($identity->identify('66.249.68.38')->label())->toBe('Googlebot (AS15169 GOOGLE) · verified')
+        ->and($identity->identify('192.0.2.1')->label())->toBe('host.example.org (AS64496 EXAMPLE)');
+});

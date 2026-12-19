@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Foundation\Exceptions\Handler;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use League\Flysystem\UrlGeneration\ShardedPrefixPublicUrlGenerator;
@@ -78,7 +79,8 @@ it('sends no compromise alert for a snapshot with a wrong checksum', function ()
 
 it('shows only the IP when caller lookup is off or fails', function (bool $lookup): void {
     config()->set('telegram-alerts.identify_caller', $lookup);
-    fakeResolver()->throws = true;
+    fakeResolver()->throws = $lookup;
+    fakeResolver()->ptr['1.0.0.127.in-addr.arpa'] = 'attacker.example.net';
 
     postLivewireUpdate(tamperedSnapshot(signWithAppKey: true));
 
@@ -123,7 +125,7 @@ it('adds the Livewire components to the log context of every error', function ()
 
 it('stays off when disabled in config', function (): void {
     config()->set('telegram-alerts.livewire_tampering', false);
-    $handler = Mockery::mock(ExceptionHandler::class);
+    $handler = Mockery::mock(Handler::class);
     app()->instance(ExceptionHandler::class, $handler);
 
     new TelegramAlertsServiceProvider(app())->boot();
@@ -138,4 +140,11 @@ it("leaves an exception handler that is not Laravel's own alone", function (): v
     new TelegramAlertsServiceProvider(app())->boot();
 
     $handler->shouldNotHaveReceived('reportable');
+});
+
+it('names at most five components, however many the request carries', function (): void {
+    $request = Request::create('/livewire-x/update', 'POST', ['components' => array_fill(0, 50, 'junk')]);
+    $request->headers->set('X-Livewire', 'true');
+
+    expect(LivewireTamperingReporter::components($request))->toHaveCount(5);
 });

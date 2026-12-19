@@ -66,11 +66,11 @@ it('adds user and system cpu time in milliseconds', function (): void {
     HostShim::$usage = [
         'ru_utime.tv_sec' => 1,
         'ru_utime.tv_usec' => 500_000,
-        'ru_stime.tv_sec' => 0,
+        'ru_stime.tv_sec' => 2,
         'ru_stime.tv_usec' => 250_000,
     ];
 
-    expect(new SystemHost()->cpuTimeMs())->toBe(1750.0);
+    expect(new SystemHost()->cpuTimeMs())->toBe(3750.0);
 });
 
 it('returns no cpu time when getrusage fails', function (): void {

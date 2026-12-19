@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
@@ -62,4 +63,12 @@ it('skips sending during maintenance mode', function (): void {
 
     Queue::assertNothingPushed();
     Http::assertNothingSent();
+});
+
+it('reports no error when the app has no queue tables', function (): void {
+    Exceptions::fake();
+
+    $this->artisan('telegram:heartbeat')->assertSuccessful();
+
+    Exceptions::assertNothingReported();
 });

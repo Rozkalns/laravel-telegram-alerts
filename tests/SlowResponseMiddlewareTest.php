@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use Closure;
 use Illuminate\Auth\GenericUser;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -39,9 +41,9 @@ function livewirePayload(string $component = 'competition-results', ?string $met
     ];
 }
 
-function passSlowThreshold(): void
+function passSlowThreshold(int $milliseconds = 80): void
 {
-    Carbon::setTestNow(Carbon::now()->addMilliseconds(80));
+    Carbon::setTestNow(Carbon::now()->addMilliseconds($milliseconds));
 }
 
 function postSlowLivewire(string $path, array $payload): TestResponse
@@ -79,6 +81,7 @@ function getSlowDb(string $path, Closure $body): TestResponse
 beforeEach(function (): void {
     Http::fake();
     Cache::flush();
+    Carbon::setTestNow(Carbon::now());
 });
 
 it('does not send when threshold is disabled', function (): void {
@@ -148,21 +151,21 @@ it('includes method and threshold in the message', function (): void {
 
     $this->get('/test-method')->assertOk();
 
-    Http::assertSent(fn ($request): bool => str_contains((string) $request['text'], 'GET')
-        && str_contains((string) $request['text'], 'threshold'));
+    Http::assertSent(fn ($request): bool => str_contains((string) $request['text'], "<code>GET /test-method</code>\n<code>Closure</code>")
+        && str_contains((string) $request['text'], '⏱️ 80 ms (threshold: 50 ms)'));
 });
 
-it('skips excluded paths', function (): void {
+it('skips excluded paths and everything below them', function (): void {
     config()->set('telegram-alerts.slow_response_threshold', 50);
     config()->set('telegram-alerts.slow_response_exclude', ['/test-excluded']);
 
-    Route::middleware(SlowResponseMiddleware::class)->get('/test-excluded', function (): string {
+    Route::middleware(SlowResponseMiddleware::class)->get('/test-excluded/child', function (): string {
         passSlowThreshold();
 
         return 'ok';
     });
 
-    $this->get('/test-excluded')->assertOk();
+    $this->get('/test-excluded/child')->assertOk();
 
     Http::assertNothingSent();
 });
@@ -575,6 +578,7 @@ it('ignores malformed model tuples and non-model tuples', function (): void {
     postSlowLivewire('/livewire-malformed/update', livewirePayload('x.y', 'go', [
         'thing' => [null, ['s' => 'mdl']],
         'filters' => [['a' => 1], ['s' => 'arr']],
+        'status' => ['draft', ['class' => 'App\\Enums\\Status', 's' => 'enm']],
     ]))->assertOk();
 
     Http::assertSent(fn ($r): bool => ! str_contains((string) $r['text'], '🔗'));
@@ -1266,4 +1270,129 @@ it('omits steal time when no cpu ticks passed', function (): void {
     getSlow('/test-host-same-ticks')->assertOk();
 
     Http::assertSent(fn ($r): bool => ! str_contains((string) $r['text'], 'steal'));
+});
+
+it('shows the elapsed time in seconds in the title', function (): void {
+    config()->set('telegram-alerts.slow_response_threshold', 50);
+
+    Route::middleware(SlowResponseMiddleware::class)->get('/test-seconds', function (): string {
+        passSlowThreshold(1_260);
+
+        return 'ok';
+    });
+
+    $this->get('/test-seconds')->assertOk();
+
+    Http::assertSent(fn ($r): bool => str_contains((string) $r['text'], 'Slow response (1.3s)'));
+});
+
+it('adds up query time and names the slowest query', function (): void {
+    config()->set('telegram-alerts.n_plus_one_threshold', 2);
+    config()->set('telegram-alerts.slow_query_threshold', 30);
+
+    getSlowDb('/test-db-times', function (): void {
+        event(new QueryExecuted("\n  select *\n  from results", [], 30.4, DB::connection()));
+        event(new QueryExecuted('select 1', [], 20.3, DB::connection()));
+    })->assertOk();
+
+    Http::assertSent(fn ($r): bool => str_contains(
+        (string) $r['text'],
+        "🗄️ DB 51ms · app 29ms · 2 queries ⚠️ N+1?\n🐢 slowest: <code>select * from results</code> (30 ms)",
+    ));
+});
+
+it('never shows negative app time when queries outlast the request', function (): void {
+    getSlowDb('/test-db-over', function (): void {
+        event(new QueryExecuted('select 1', [], 500.0, DB::connection()));
+    })->assertOk();
+
+    Http::assertSent(fn ($r): bool => str_contains((string) $r['text'], 'DB 500ms · app 0ms'));
+});
+
+it('alerts for a slow request that matched no route', function (): void {
+    config()->set('telegram-alerts.slow_response_threshold', 50);
+    $middleware = app(SlowResponseMiddleware::class);
+    $request = Request::create('/missing');
+
+    $middleware->handle($request, function (): Response {
+        passSlowThreshold();
+
+        return new Response('', 404);
+    });
+    $middleware->terminate($request);
+
+    Http::assertSent(fn ($r): bool => str_contains((string) $r['text'], "<code>GET /missing</code>\n<code>unknown</code>"));
+});
+
+it('alerts separately per component, method and http verb', function (array $first, array $second): void {
+    config()->set('telegram-alerts.slow_response_threshold', 50);
+
+    Route::middleware(SlowResponseMiddleware::class)->match(['GET', 'POST'], '/livewire-keys/update', function (): string {
+        passSlowThreshold();
+
+        return 'ok';
+    });
+
+    $this->json(...$first)->assertOk();
+    $this->json(...$second)->assertOk();
+
+    Http::assertSentCount(2);
+})->with([
+    'same component, other method' => [
+        ['POST', '/livewire-keys/update', livewirePayload('counter', 'increment')],
+        ['POST', '/livewire-keys/update', livewirePayload('counter', 'reset')],
+    ],
+    'same method, other component' => [
+        ['POST', '/livewire-keys/update', livewirePayload('counter', 'save')],
+        ['POST', '/livewire-keys/update', livewirePayload('profile', 'save')],
+    ],
+    'same url, other http verb' => [
+        ['GET', '/livewire-keys/update'],
+        ['POST', '/livewire-keys/update'],
+    ],
+]);
+
+it('counts repeats per route', function (): void {
+    getSlow('/test-repeats-a')->assertOk();
+    $this->get('/test-repeats-a')->assertOk();
+    getSlow('/test-repeats-b')->assertOk();
+
+    Http::assertSentCount(2);
+    Http::assertNotSent(fn ($r): bool => str_contains((string) $r['text'], '🔁'));
+});
+
+it('remembers an early repeat until the window has passed', function (): void {
+    config()->set('telegram-alerts.slow_response_dedup_window', 900);
+    $start = Carbon::create(2026, 8, 16, 0, 0, 0);
+
+    Carbon::setTestNow($start);
+    getSlow('/test-early-repeat')->assertOk();
+
+    Carbon::setTestNow($start->copy()->addMinute());
+    $this->get('/test-early-repeat')->assertOk();
+
+    Carbon::setTestNow($start->copy()->addMinutes(20));
+    $this->get('/test-early-repeat')->assertOk();
+
+    Http::assertSent(fn ($r): bool => str_contains((string) $r['text'], '🔁 ×2 in 20 min'));
+});
+
+it('shows the http method and root path of the livewire page', function (): void {
+    $payload = livewirePayload('login-form', 'submit');
+    $payload['components'][0]['snapshot'] = json_encode(['memo' => ['name' => 'login-form', 'path' => '/', 'method' => 'POST']]);
+
+    postSlowLivewire('/livewire-root/update', $payload)->assertOk();
+
+    Http::assertSent(fn ($r): bool => str_contains((string) $r['text'], '🌐 <code>POST /</code>'));
+});
+
+it('lists models and ids together and skips empty ids', function (): void {
+    postSlowLivewire('/livewire-mixed/update', livewirePayload('results.form', 'save', [
+        'competition' => [null, ['class' => 'App\\Models\\Competition', 'key' => 42, 's' => 'mdl']],
+        'draftId' => null,
+        'parentId' => '',
+        'roundId' => 7,
+    ]))->assertOk();
+
+    Http::assertSent(fn ($r): bool => str_contains((string) $r['text'], "🔗 Competition #42 · roundId=7\n"));
 });
