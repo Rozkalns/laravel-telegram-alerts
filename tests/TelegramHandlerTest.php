@@ -62,18 +62,19 @@ it('truncates long messages', function (): void {
 
     $handler->handle(makeLogRecord(str_repeat('x', 4000)));
 
-    Http::assertSent(fn ($request): bool => str_contains((string) $request['text'], '… (truncated)'));
+    Http::assertSent(fn ($request): bool => str_contains((string) $request['text'], '<code>'.str_repeat('x', 3000).'… (truncated)</code>'));
 });
 
 it('includes exception file and line when context has exception', function (): void {
     $client = app(TelegramClient::class);
     $handler = new TelegramHandler($client);
 
+    app()->setBasePath(dirname(__DIR__));
     $exception = new RuntimeException('Boom');
     $handler->handle(makeLogRecord('Error with exception', ['exception' => $exception]));
 
     Http::assertSent(fn ($request): bool => str_contains((string) $request['text'], 'RuntimeException')
-        && str_contains((string) $request['text'], '📄'));
+        && str_contains((string) $request['text'], '📄 <code>tests/TelegramHandlerTest.php:'.$exception->getLine().'</code>'));
 });
 
 it('is a no-op when client is not configured', function (): void {
@@ -103,7 +104,7 @@ it('names the user by ID and the livewire component without its page path', func
         'livewire_components' => ['pages::orders.edit @ /o/secret-token/edit', 'pages::orders.edit @ /o/other-token/edit'],
     ]));
 
-    Http::assertSent(fn ($request): bool => str_contains((string) $request['text'], "👤 #42\n🧩 <code>pages::orders.edit</code>\n\n📍")
+    Http::assertSent(fn ($request): bool => str_contains((string) $request['text'], "<code>Boom</code>\n\n👤 #42\n🧩 <code>pages::orders.edit</code>\n\n📍")
         && ! str_contains((string) $request['text'], 'token'));
 });
 
@@ -127,3 +128,11 @@ it('leaves the user and component lines out when the context has none', function
     'empty values' => [['userId' => '', 'livewire_components' => []]],
     'unexpected types' => [['userId' => ['x'], 'livewire_components' => 'x']],
 ]);
+
+it('ignores records below its configured level', function (): void {
+    $handler = new TelegramHandler(app(TelegramClient::class), Level::Critical);
+
+    $handler->handle(makeLogRecord('Only an error'));
+
+    Http::assertNothingSent();
+});

@@ -35,3 +35,9 @@ it('passes through when token matches', function (): void {
         ->assertOk()
         ->assertSee('ok');
 });
+
+it('returns 401 when the secret and the token are both empty', function (): void {
+    config()->set('telegram-alerts.glitchtip_webhook_secret', '');
+
+    $this->postJson('/test-glitchtip-auth')->assertStatus(401);
+});

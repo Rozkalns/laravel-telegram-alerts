@@ -55,7 +55,7 @@ it('sends success notification with correct emoji', function (): void {
     ])->assertOk()->assertJson(['ok' => true]);
 
     Http::assertSent(fn ($request): bool => str_contains((string) $request['text'], '✅')
-        && str_contains((string) $request['text'], 'passed')
+        && str_contains((string) $request['text'], 'CI build passed')
         && str_contains((string) $request['text'], '<code>a6aa687</code> fix: tests')
         && str_contains((string) $request['text'], 'Branch: <code>main</code> · Actor: <code>Rozkalns</code>')
         && str_contains((string) $request['text'], 'https://github.com/org/repo/actions/runs/123'));
@@ -193,10 +193,7 @@ it('formats durations across seconds, minutes, and hours', function (): void {
         ],
     ])->assertOk();
 
-    Http::assertSent(fn ($request): bool => str_contains((string) $request['text'], 'a ✅ 1m')
-        && str_contains((string) $request['text'], 'b ✅ 2m 7s')
-        && str_contains((string) $request['text'], 'c ✅ 1h')
-        && str_contains((string) $request['text'], 'd ✅ 1h 3m')
+    Http::assertSent(fn ($request): bool => str_contains((string) $request['text'], 'a ✅ 1m · b ✅ 2m 7s · c ✅ 1h · d ✅ 1h 3m')
         && str_contains((string) $request['text'], '⏱️ total 45s'));
 });
 
@@ -219,3 +216,12 @@ it('escapes html-special and markdown characters in dynamic values', function ()
             && ! str_contains($text, '<danger>');
     });
 });
+
+it('names the commit by whichever of sha and message it was given', function (array $payload, string $expected): void {
+    ciPost($payload)->assertOk();
+
+    Http::assertSent(fn ($request): bool => str_contains((string) $request['text'], $expected."\nBranch:"));
+})->with([
+    'sha only' => [['sha' => 'a6aa687f1234567890abcdef'], '<code>a6aa687</code>'],
+    'message only' => [['commit' => 'wip'], '<code>wip</code>'],
+]);

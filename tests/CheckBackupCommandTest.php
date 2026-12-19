@@ -122,11 +122,11 @@ it('rejects paths with directory traversal', function (): void {
     Queue::assertNothingPushed();
 });
 
-it('formats age as minutes when under one hour', function (): void {
+it('says how old the newest backup is', function (int $ageSeconds, string $expected): void {
     $dir = sys_get_temp_dir().'/telegram-backup-test-'.uniqid();
     mkdir($dir, 0755, true);
     file_put_contents($dir.'/database.sqlite', str_repeat('x', 2048));
-    touch($dir.'/database.sqlite', time() - (26 * 60));
+    touch($dir.'/database.sqlite', time() - $ageSeconds);
 
     config()->set('telegram-alerts.backup_path', $dir.'/database.sqlite');
     config()->set('telegram-alerts.backup_max_age_hours', 0);
@@ -136,33 +136,16 @@ it('formats age as minutes when under one hour', function (): void {
 
     Queue::assertPushed(
         SendTelegramMessageJob::class,
-        fn (SendTelegramMessageJob $job): bool => str_contains($job->text, 'min'),
+        fn (SendTelegramMessageJob $job): bool => str_contains($job->text, $expected),
     );
 
     unlink($dir.'/database.sqlite');
     rmdir($dir);
-});
-
-it('formats age as hours when under one day', function (): void {
-    $dir = sys_get_temp_dir().'/telegram-backup-test-'.uniqid();
-    mkdir($dir, 0755, true);
-    file_put_contents($dir.'/database.sqlite', str_repeat('x', 2048));
-    touch($dir.'/database.sqlite', time() - (5 * 3600));
-
-    config()->set('telegram-alerts.backup_path', $dir.'/database.sqlite');
-    config()->set('telegram-alerts.backup_max_age_hours', 1);
-
-    $this->artisan('telegram:check-backup')
-        ->assertFailed();
-
-    Queue::assertPushed(
-        SendTelegramMessageJob::class,
-        fn (SendTelegramMessageJob $job): bool => str_contains($job->text, '5h'),
-    );
-
-    unlink($dir.'/database.sqlite');
-    rmdir($dir);
-});
+})->with([
+    'minutes' => [50 * 60 + 20, '(50 min ago)'],
+    'hours, rounded' => [5 * 3600 + 40 * 60, '(6h ago)'],
+    'days and hours' => [51 * 3600, '(2d 3h ago)'],
+]);
 
 it('alerts when backup file timestamps are unreadable', function (): void {
     $dir = sys_get_temp_dir().'/telegram-backup-test-'.uniqid();

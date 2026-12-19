@@ -59,3 +59,11 @@ it('registers scheduled commands when config is enabled', function (): void {
     expect($commandStr)->toContain('telegram:heartbeat')
         ->and($commandStr)->toContain('telegram:check-backup');
 });
+
+it('passes the configured log level to the telegram channel', function (): void {
+    config()->set('telegram-alerts.log_level', 'critical');
+
+    new TelegramAlertsServiceProvider(app())->register();
+
+    expect(config('logging.channels.telegram.level'))->toBe('critical');
+});

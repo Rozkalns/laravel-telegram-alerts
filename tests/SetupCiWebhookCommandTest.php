@@ -178,6 +178,8 @@ it('sets secrets with env flag', function (): void {
     $this->artisan('telegram:ci-webhook-setup --env=Testing')
         ->expectsOutputToContain('env: Testing')
         ->assertSuccessful();
+
+    Process::assertRan(fn ($process): bool => str_contains((string) $process->command, "gh secret set 'TELEGRAM_CI_WEBHOOK_SECRET' --repo 'Rozkalns/my-app' --env 'Testing' --body"));
 });
 
 it('reports error when gh secret set fails', function (): void {
@@ -204,10 +206,13 @@ it('shows production setup checklist', function (): void {
 
 it('masks secret in output', function (): void {
     fakeNoGithub();
+    $secret = 'abcdefgh'.str_repeat('0', 52).'wxyz';
+    file_put_contents($this->envPath, 'TELEGRAM_CI_WEBHOOK_SECRET='.$secret."\n");
 
     $this->artisan('telegram:ci-webhook-setup')
-        ->expectsOutputToContain('...')
-        ->doesntExpectOutputToContain('TELEGRAM_CI_WEBHOOK_SECRET='.str_repeat('0', 64))
+        ->expectsConfirmation('A webhook secret already exists. Regenerate it?', 'no')
+        ->expectsOutputToContain('Written to .env: TELEGRAM_CI_WEBHOOK_SECRET=abcdefgh...wxyz')
+        ->doesntExpectOutputToContain($secret)
         ->assertSuccessful();
 });
 
@@ -217,6 +222,8 @@ it('uses url flag for app url github secret', function (): void {
     $this->artisan('telegram:ci-webhook-setup --url=https://myapp.com')
         ->expectsOutputToContain('Set GitHub secret: APP_URL')
         ->assertSuccessful();
+
+    Process::assertRan("gh secret set 'APP_URL' --repo 'Rozkalns/my-app' --body 'https://myapp.com'");
 });
 
 it('skips app url when localhost detected', function (): void {
@@ -436,3 +443,13 @@ it('escapes double quotes in the workflow name', function (): void {
     expect(file_get_contents(base_path('.github/workflows/telegram-ci.yml')))
         ->toContain('workflows: ["My \\"App\\" CI"]');
 });
+
+it('prefers the standard ci workflow over other workflow files', function (string $filename): void {
+    fakeNoGithub();
+    createCiWorkflow('name: Deploy', 'a-deploy.yml');
+    createCiWorkflow('name: Build and test', $filename);
+
+    $this->artisan('telegram:ci-webhook-setup')
+        ->expectsOutputToContain('triggers on workflow "Build and test"')
+        ->assertSuccessful();
+})->with(['ci.yml', 'ci.yaml']);

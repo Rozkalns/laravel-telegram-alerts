@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Rozkalns\TelegramAlerts\Listeners\QueueFailureListener;
+use Rozkalns\TelegramAlerts\TelegramAlertsServiceProvider;
 use Rozkalns\TelegramAlerts\TelegramClient;
 
 beforeEach(function (): void {
@@ -96,6 +98,49 @@ it('is a no-op when client is not configured', function (): void {
     $listener = new QueueFailureListener($client);
 
     $listener->handle(makeJobFailedEvent());
+
+    Http::assertNothingSent();
+});
+
+it('sends separate alerts when the same job fails for different reasons', function (): void {
+    $listener = app(QueueFailureListener::class);
+
+    $listener->handle(makeJobFailedEvent(exception: new RuntimeException('Connection refused')));
+    $listener->handle(makeJobFailedEvent(exception: new RuntimeException('Disk full')));
+
+    Http::assertSentCount(2);
+});
+
+it('shows where the job failed, relative to the app root', function (): void {
+    app()->setBasePath(dirname(__DIR__));
+    $exception = new RuntimeException('Boom');
+
+    app(QueueFailureListener::class)->handle(makeJobFailedEvent(exception: $exception));
+
+    Http::assertSent(fn ($request): bool => str_contains(
+        (string) $request['text'],
+        '📄 <code>tests/QueueFailureListenerTest.php:'.$exception->getLine().'</code>',
+    ));
+});
+
+it('cuts a long exception message at 500 characters', function (): void {
+    app(QueueFailureListener::class)->handle(makeJobFailedEvent(exception: new RuntimeException(str_repeat('x', 600))));
+
+    Http::assertSent(fn ($request): bool => str_contains((string) $request['text'], '<code>'.str_repeat('x', 500).'</code>'));
+});
+
+it('is called by the framework when a job fails', function (): void {
+    event(makeJobFailedEvent());
+
+    Http::assertSentCount(1);
+});
+
+it('is not registered when queue failure alerts are turned off', function (): void {
+    Event::forget(JobFailed::class);
+    config()->set('telegram-alerts.queue_failures', false);
+
+    new TelegramAlertsServiceProvider(app())->boot();
+    event(makeJobFailedEvent());
 
     Http::assertNothingSent();
 });
