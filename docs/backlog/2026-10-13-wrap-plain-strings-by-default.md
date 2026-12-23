@@ -76,8 +76,7 @@ footer adds `🏷️ 082bc1f53a0c` (12 characters, from `sentry.release`, which 
       behaviour).
 - [ ] Tag v0.12.0 and publish the GitHub release.
 - [ ] Apps: bump to `^0.12.0`. If these are still open, change them in place instead of opening new PRs:
-      kartites #469, lvva-masters #172, varna #130, the fourth app #101. Merge them **one at a time** (overlapping
-      in-place deploys corrupt `vendor/` on the fourth app).
+      kartites #469, lvva-masters #172, varna #130, the fourth app #101. Merge them **one at a time**.
 - [ ] Optional in kartites / lvva-masters: replace `TelegramClient` injection with the facade where it reads better.
 
 ## Files Affected
