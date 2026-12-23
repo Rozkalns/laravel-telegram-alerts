@@ -6,8 +6,8 @@ Priority: Medium | Status: Not started
 v0.10.0 (#13) introduced `TelegramMessage`, which renders the `<emoji> <b>[APP_NAME]</b> title` header and the
 shared `📍 URL (env)` · `🏷️ release` · `🕐 time` footer. It is opt-in: `TelegramClient::send('Hello world')`
 still sends exactly `Hello world`, with no project name and no footer. That is the same failure that started this
-work. On 10–12 October the ServerAlerts chat got `Database backup is byte-identical to the previous one — verify
-that writes are being captured.` every night at 05:00, and nothing said whether kartites or lvva-masters sent it.
+work. On 10–12 October the alert chat got `Database backup is byte-identical to the previous one — verify
+that writes are being captured.` every night at 05:00, and nothing said which app sent it.
 Two apps had hand-built the alert, and neither added the header.
 
 The package should make the right shape the default: any message, however it is sent, says which project and which
@@ -16,7 +16,7 @@ The call should also be short. Today an app injects `TelegramClient`; Roberts ex
 
 A second, smaller issue showed up at the same time: a deploy notice now names the commit **twice**. The body has
 `<code>1700f20</code> feat(observations): …` (7 characters, from `git log -1` in `NotifyDeployCommand`). The new
-footer adds `🏷️ 082bc1f53a0c` (12 characters, from `sentry.release`, which kartites derives with
+footer adds `🏷️ 082bc1f53a0c` (12 characters, from `sentry.release`, which the app derives with
 `App\Support\Release::fromGit()`). Same commit, two lengths, so it reads like two releases.
 
 ## Scope
@@ -47,7 +47,7 @@ footer adds `🏷️ 082bc1f53a0c` (12 characters, from `sentry.release`, which 
 
 ## User Story
 
-> As the person who reads the ServerAlerts chat for four apps, I want every message to say which app and which
+> As the person who reads the alert chat for several apps, I want every message to say which app and which
 > deployment sent it, even when an app sends a one-line string, so that I never have to guess where a 05:00 alert
 > came from.
 
@@ -75,9 +75,7 @@ footer adds `🏷️ 082bc1f53a0c` (12 characters, from `sentry.release`, which 
 - [ ] README + CHANGELOG (v0.12.0, upgrade note: string sends now look different; `sendRaw()` keeps the old
       behaviour).
 - [ ] Tag v0.12.0 and publish the GitHub release.
-- [ ] Apps: bump to `^0.12.0`. If these are still open, change them in place instead of opening new PRs:
-      kartites #469, lvva-masters #172, varna #130, the fourth app #101. Merge them **one at a time**.
-- [ ] Optional in kartites / lvva-masters: replace `TelegramClient` injection with the facade where it reads better.
+- [ ] Bump the apps that use the package to `^0.12.0`, one at a time.
 
 ## Files Affected
 
@@ -126,6 +124,6 @@ footer adds `🏷️ 082bc1f53a0c` (12 characters, from `sentry.release`, which 
 
 - `done/` — v0.10.0 `TelegramMessage` (#13) is the base this builds on.
 - `2026-08-16-alert-signal-quality.md`: same goal of alerts that are clear at a glance.
-- Not in this repo: a shared SQLite backup package that owns `db:backup` (copied in kartites and lvva-masters).
+- Not in this repo: a shared SQLite backup package that owns `db:backup`.
   Roberts decided on 2026-10-13 that this package stays a domain-agnostic messaging API, so `telegram:check-backup`
   is a candidate to move out of the package in the future.

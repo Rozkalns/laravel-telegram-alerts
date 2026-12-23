@@ -3,7 +3,7 @@ Priority: Medium | Status: Done
 
 ## Background
 
-GlitchTip (Sentry-API-compatible error tracking, hosted at app.glitchtip.com) is being rolled out across the Forge sites, starting with varna (PR Rozkalns/varna#50). GlitchTip groups errors into issues with stack traces and a web UI — but it has no native Telegram integration, only email and webhooks (Slack-compatible JSON payload).
+GlitchTip (Sentry-API-compatible error tracking, hosted at app.glitchtip.com) groups errors into issues with stack traces and a web UI — but it has no native Telegram integration, only email and webhooks (Slack-compatible JSON payload).
 
 The package's existing log-channel alerts ping Telegram on every ERROR+ entry, but carry no link to investigate. The main want: **a tappable link in the Telegram message that opens the GlitchTip issue**. GlitchTip's webhook payload provides exactly that (`title_link`).
 
@@ -71,7 +71,7 @@ Telegram HTML, escaped per the v0.5.1 convention (`e()` on all payload values):
 📍 {Environment} · {Release}              ← from fields, when present
 ```
 
-The issue link is the headline requirement — it must be the first tappable element. Additionally, attach a Telegram **inline keyboard with a URL button** (`[🔍 Open in GlitchTip]` → `title_link`) — URL buttons need no callback infrastructure, just `reply_markup.inline_keyboard` in the sendMessage payload (requires extending `TelegramClient::send()` to accept optional reply markup). Include the issue Short ID (e.g. `VARNABEETSKILLS-1`, parseable from `sections[].activitySubtitle`) when present, so issues can be referenced by name.
+The issue link is the headline requirement — it must be the first tappable element. Additionally, attach a Telegram **inline keyboard with a URL button** (`[🔍 Open in GlitchTip]` → `title_link`) — URL buttons need no callback infrastructure, just `reply_markup.inline_keyboard` in the sendMessage payload (requires extending `TelegramClient::send()` to accept optional reply markup). Include the issue Short ID (e.g. `MYAPP-1`, parseable from `sections[].activitySubtitle`) when present, so issues can be referenced by name.
 
 Malformed/unrecognized payloads: respond `200 OK`, send nothing (don't trigger GlitchTip retries), log a debug line.
 
@@ -94,18 +94,12 @@ Malformed/unrecognized payloads: respond `200 OK`, send nothing (don't trigger G
 - `README.md` — endpoint setup + "Choosing your error alert source" section
 - `tests/` — new webhook suite mirroring the CI webhook tests (auth, gates, fixture payloads, escaping, 200-on-garbage)
 
-## Rollout (per site, varna first)
+## Rollout (per site)
 
 - [ ] `composer update rozkalns/laravel-telegram-alerts` + deploy
 - [ ] Forge env: add `TELEGRAM_GLITCHTIP_WEBHOOK=true` + `TELEGRAM_GLITCHTIP_WEBHOOK_SECRET=<random>`; remove `telegram` from `LOG_STACK` (this disables the old log-channel error pings — deliberate per-site choice)
 - [ ] GlitchTip UI: project → Alerts → Add Alert Recipient → webhook URL `https://<site>/api/telegram-alerts/glitchtip?token=<secret>`
 - [ ] Verify: resolve the test issue in GlitchTip, run `php artisan sentry:test` on the server (regression triggers the alert), confirm Telegram message arrives with a working issue link
-
-### kartites (2026-06-12)
-- [x] `composer require rozkalns/laravel-telegram-alerts:^0.6.0` (VCS repo, tag pulled from GitHub) — committed to `main`; route `POST /api/telegram-alerts/glitchtip` confirmed registered
-- [x] GlitchTip UI: the app's project → Alerts → webhook recipient `https://example.com/api/telegram-alerts/glitchtip?token=…` added
-- [x] Forge env: `TELEGRAM_GLITCHTIP_WEBHOOK=true` + secret, dropped `telegram` from `LOG_STACK`, deployed + `config:cache`
-- [x] Verify: `php artisan sentry:test` → `🐞 [Kartītes] GlitchTip issue` Telegram message arrived with a working `🔍 Open in GlitchTip` button (2026-06-12 15:38 UTC)
 
 ## Technical Considerations
 
@@ -115,7 +109,6 @@ Malformed/unrecognized payloads: respond `200 OK`, send nothing (don't trigger G
 
 ## Related
 
-- Homelab backlog: `~/projects/homelab/docs/backlog/glitchtip-error-tracking.md` (Phase 2/3 of the GlitchTip rollout)
 - Existing CI webhook (`src/Http/CiWebhookController.php`, `routes/api.php`) — the structural template
 
 ## Completion Notes
@@ -129,4 +122,4 @@ Shipped in **v0.6.0**. Implemented as specced — no divergence:
 - Tests mirror the CI webhook suite; full `composer test` green (100% code + type coverage).
 - README §7 "GlitchTip Error Tracking" with setup tutorial + "Choosing your error alert source".
 
-The **Rollout (per site, varna first)** checklist above is intentionally left unchecked — that's deployment/config work per site, tracked separately, not part of this package release.
+The **Rollout (per site)** checklist above is intentionally left unchecked — that's deployment/config work per site, tracked separately, not part of this package release.

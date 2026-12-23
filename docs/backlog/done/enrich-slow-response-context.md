@@ -25,7 +25,7 @@ This is **additive enrichment** of the existing alert — no new channel, no new
 - **DB-vs-app split** — replace `🗄️ 32 queries (11 ms)` with `🗄️ DB 11ms · app 7,315ms · 32 queries`, where `app = elapsed − dbTime` (clamped ≥ 0). Instantly distinguishes DB-bound from app-bound. Applies to both branches.
 - **Livewire entity context** — extracted from the snapshot already decoded in `extractLivewireContext()`:
   - **Method call arguments** from `calls[0].params` → e.g. `exportStartingLists(42)`.
-  - **Bound model references** from `snapshot.data` → `ShortClass#key` (e.g. `Competition#42`, `Plan#7`). Confirmed common in kartites: `public Plan $plan`, `public Student $student`, `public Model $observable`.
+  - **Bound model references** from `snapshot.data` → `ShortClass#key` (e.g. `Competition#42`, `Plan#7`). Common in real apps: `public Plan $plan`, `public Student $student`, `public Model $observable`.
   - **id/ulid-like scalar props** from `snapshot.data` whose key matches `/(^id$|Id$|_id$|Ulid$|ulid$)/` → `key=value` (e.g. `routingPlanUlid=01J…`).
   - Rendered as a `🔗 …` line, capped at N items.
 
@@ -76,7 +76,7 @@ Every enriched line is **optional and defensive** — if extraction finds nothin
 
 ## Implementation
 
-- [x] **Lock down the Livewire v4 snapshot shape.** Done by reading Livewire's own `ModelSynth` in kartites' vendor (authoritative) rather than capturing an HTTP payload: a bound model serializes as `[null, {class, key, s: "mdl"}]`; primitives are stored directly.
+- [x] **Lock down the Livewire v4 snapshot shape.** Done by reading Livewire's own `ModelSynth` (authoritative) rather than capturing an HTTP payload: a bound model serializes as `[null, {class, key, s: "mdl"}]`; primitives are stored directly.
 - [x] Extend `extractLivewireContext()` to also return `params` (from `calls[0].params`) and `entities` (model refs + id-scalars from `snapshot.data`); added `extractCallParams()`, `extractEntities()`, `modelReference()`, `isIdKey()`.
 - [x] Universal lines (both branches): `👤 …` + DB-vs-app split line.
 - [x] (tier 3) Capture slowest `QueryExecuted` (sql template, time) in the `DB::listen` closure; `🐢 slowest` line + `⚠️ N+1?` hint.
@@ -94,7 +94,7 @@ Every enriched line is **optional and defensive** — if extraction finds nothin
 ## Technical Considerations
 
 - **PII boundary.** Only emit: model references (`Class#key`), id/ulid-named scalars, method-call params, and SQL **templates** (placeholders, not bindings). Never dump arrays, collections, request bodies, or arbitrary string properties — both for message size and to avoid leaking participant names/emails.
-- **Snapshot shape is version-specific.** Livewire v4 serializes a bound model in `snapshot.data` as a `[value, metadata]` tuple carrying `class` + `key`; confirm the exact shape against the captured kartites payload before finalizing. All extraction degrades gracefully — unknown shapes are skipped.
+- **Snapshot shape is version-specific.** Livewire v4 serializes a bound model in `snapshot.data` as a `[value, metadata]` tuple carrying `class` + `key`; confirm the exact shape against a captured payload before finalizing. All extraction degrades gracefully — unknown shapes are skipped.
 - **"app" time is non-DB wall time**, not pure CPU — it includes view render, external HTTP, filesystem, queue dispatch, etc. Label it honestly (`app`/`other`). It's still the decisive DB-bound-vs-not signal.
 - **Listener memory** stays bounded — track only the current slowest query, not a list. Preserve the existing request-attribute deactivation flag (Octane/long-lived worker safety).
 - **100% coverage gate** — every extraction branch (model ref / id-scalar / params / none / guest / DB-bound / N+1) needs a fixture or assertion.
@@ -111,7 +111,6 @@ Every enriched line is **optional and defensive** — if extraction finds nothin
 
 - `[[glitchtip-webhook-receiver]]` (done, v0.6.0) — where the "route slow responses via GlitchTip?" idea was considered and rejected; also the source of the "capture a real payload before writing the parser" discipline.
 - Existing slow-response feature — DB query stats + Livewire `component::method` context shipped in v0.3.0; this builds directly on that parsing.
-- kartites (`~/code/kartites`) — real Livewire-v4 consumer on `^0.6.0`; testbed for capturing the payload fixture and validating extraction.
 
 ## Completion Notes
 
