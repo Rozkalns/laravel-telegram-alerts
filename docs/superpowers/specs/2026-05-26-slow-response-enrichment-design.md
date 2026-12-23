@@ -66,13 +66,13 @@ Only the first component is inspected. Livewire batches components but typically
 ### Livewire request
 
 ```
-🐌 [LVVA Masters] Slow response (2.3s)
+🐌 [My App] Slow response (2.3s)
 
 Component: competition-results::loadRankings
 
 🗄️ 47 queries (1,840 ms)
 ⏱️ 2,329 ms (threshold: 2,000 ms)
-📍 https://sacensibas.lvva.lv (production)
+📍 https://example.com (production)
 ```
 
 ### Non-Livewire request

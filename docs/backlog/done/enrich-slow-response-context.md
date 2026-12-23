@@ -6,11 +6,11 @@ Priority: Medium | Status: Done
 The slow-response alert tells you **that** a request was slow, but not **who** triggered it, **what** they were acting on, or **why** it was slow. Real examples from production:
 
 ```
-🐌 [LVVA Masters] Slow response (7.3s)
+🐌 [My App] Slow response (7.3s)
 Component: participants.index::exportStartingLists
 🗄️ 32 queries (11 ms)
 ⏱️ 7,326 ms (threshold: 2,000 ms)
-📍 https://sacensibas.lvva.lv (production)
+📍 https://example.com (production)
 ```
 
 You can see it happened — but you don't know which user, which competition, and the DB stat (`32 queries, 11 ms`) actually contains the biggest clue *and buries it*: the database did 11ms of 7,326ms, so ~99.8% of the time is **app code**, not SQL. For Livewire requests there's no useful route (`participants.index::exportStartingLists` is an anonymous `POST /livewire/update`), so the context you need lives in the **Livewire snapshot and the method-call arguments** — both of which `SlowResponseMiddleware` already parses today and throws away.
@@ -55,7 +55,7 @@ Telegram HTML, escaped per the v0.5.1 convention (`e()` on all dynamic values).
 🔗 Competition #42                             ← when entities found
 🗄️ DB 11ms · app 7,315ms · 32 queries
 ⏱️ 7,326 ms (threshold: 2,000 ms)
-📍 https://sacensibas.lvva.lv (production)
+📍 https://example.com (production)
 ```
 
 **Route/controller branch** (e.g. `GET /`, DB-bound):
@@ -69,7 +69,7 @@ Telegram HTML, escaped per the v0.5.1 convention (`e()` on all dynamic values).
 🗄️ DB 1,572ms · app 2,732ms · 4 queries
 🐢 slowest: <code>select * from … where … = ?</code> (1,401 ms)   ← tier 3, when DB-bound
 ⏱️ 4,304 ms (threshold: 2,000 ms)
-📍 https://sacensibas.lvva.lv (production)
+📍 https://example.com (production)
 ```
 
 Every enriched line is **optional and defensive** — if extraction finds nothing or the payload is malformed, the line is omitted and the alert still sends (never throw from `terminate()`).
