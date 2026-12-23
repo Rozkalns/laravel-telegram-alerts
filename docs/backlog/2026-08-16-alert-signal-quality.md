@@ -21,7 +21,7 @@ because both changed what the work actually was.
 
 ## Background
 
-On the night of 15–16 August 2026 the LVVA Masters app produced a steady stream of `Slow response`
+On the night of 15–16 August 2026 one app produced a steady stream of `Slow response`
 alerts — 23:49, 00:02, 00:10, 00:35, 00:42, 01:01, 01:09, 01:17 — all for the same page, all looking
 identical. The recipient's first reading was "somebody left a browser open refreshing on a timer".
 
@@ -62,8 +62,8 @@ signal quality, not about suppressing a true alarm.
 
 ## Identifying the caller
 
-The natural instinct is to reuse the "vantage point" block from `platform-probe.sh`
-(`~/code/server/`), which reports the probing machine's public IP, geo, edge colo and ASN. That block
+The natural instinct is to reuse the "vantage point" block from a server
+probe script, which reports the probing machine's public IP, geo, edge colo and ASN. That block
 works because **the script is the client** — it asks Cloudflare's `/cdn-cgi/trace` about itself. An
 inbound visitor cannot be asked anything, so that specific mechanism does not transfer.
 
@@ -277,6 +277,3 @@ not route through it (see Corrections), and enrichment sits in `terminate()` ins
 
 - `docs/backlog/2026-06-14-incident-triage-page.md` — same real-client-IP prerequisite; a triage page
   and an identified caller are complementary
-- `~/code/server/platform-probe.sh` — reference implementation for ASN-over-DNS, including IPv6
-- lvva-masters `docs/backlog/2026-08-16-timetable-render-performance.md` — the slowness these alerts
-  were correctly reporting
