@@ -1072,7 +1072,7 @@ it('shows the query string from the referer alongside the livewire path', functi
     postSlowLivewireFrom(
         '/livewire-q/update',
         livewirePayloadAt('competitions/12-latvijas-cempionats-2026/timetable'),
-        'https://sacensibas.lvva.lv/competitions/12-latvijas-cempionats-2026/timetable?search=892&event=DT',
+        'https://example.com/competitions/12-latvijas-cempionats-2026/timetable?search=892&event=DT',
     )->assertOk();
 
     Http::assertSent(fn (ClientRequest $r): bool => str_contains(
@@ -1085,7 +1085,7 @@ it('omits the query when the referer points at a different page', function (): v
     postSlowLivewireFrom(
         '/livewire-qmismatch/update',
         livewirePayloadAt('competitions/12-latvijas-cempionats-2026/timetable'),
-        'https://sacensibas.lvva.lv/some/other/page?search=892',
+        'https://example.com/some/other/page?search=892',
     )->assertOk();
 
     Http::assertSent(function (ClientRequest $r): bool {
@@ -1100,7 +1100,7 @@ it('shows the bare path when the referer carries no query string', function (): 
     postSlowLivewireFrom(
         '/livewire-noq/update',
         livewirePayloadAt('competitions/12-latvijas-cempionats-2026/timetable'),
-        'https://sacensibas.lvva.lv/competitions/12-latvijas-cempionats-2026/timetable',
+        'https://example.com/competitions/12-latvijas-cempionats-2026/timetable',
     )->assertOk();
 
     Http::assertSent(fn (ClientRequest $r): bool => str_contains(
@@ -1125,7 +1125,7 @@ it('matches the referer path regardless of leading and trailing slashes', functi
     postSlowLivewireFrom(
         '/livewire-slash/update',
         livewirePayloadAt('/competitions/x/timetable/'),
-        'https://sacensibas.lvva.lv/competitions/x/timetable?event=DT',
+        'https://example.com/competitions/x/timetable?event=DT',
     )->assertOk();
 
     Http::assertSent(fn (ClientRequest $r): bool => str_contains((string) $r['text'], 'timetable/?event=DT'));
@@ -1137,7 +1137,7 @@ it('caps a runaway query string', function (): void {
     postSlowLivewireFrom(
         '/livewire-longq/update',
         livewirePayloadAt('competitions/x/timetable'),
-        'https://sacensibas.lvva.lv/competitions/x/timetable?'.$long,
+        'https://example.com/competitions/x/timetable?'.$long,
     )->assertOk();
 
     Http::assertSent(function (ClientRequest $r): bool {

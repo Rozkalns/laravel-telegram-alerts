@@ -103,7 +103,7 @@ Malformed/unrecognized payloads: respond `200 OK`, send nothing (don't trigger G
 
 ### kartites (2026-06-12)
 - [x] `composer require rozkalns/laravel-telegram-alerts:^0.6.0` (VCS repo, tag pulled from GitHub) — committed to `main`; route `POST /api/telegram-alerts/glitchtip` confirmed registered
-- [x] GlitchTip UI: `Čakstes Faili` project → Alerts → webhook recipient `https://kartites.rozkalns.xyz/api/telegram-alerts/glitchtip?token=…` added
+- [x] GlitchTip UI: the app's project → Alerts → webhook recipient `https://example.com/api/telegram-alerts/glitchtip?token=…` added
 - [x] Forge env: `TELEGRAM_GLITCHTIP_WEBHOOK=true` + secret, dropped `telegram` from `LOG_STACK`, deployed + `config:cache`
 - [x] Verify: `php artisan sentry:test` → `🐞 [Kartītes] GlitchTip issue` Telegram message arrived with a working `🔍 Open in GlitchTip` button (2026-06-12 15:38 UTC)
 

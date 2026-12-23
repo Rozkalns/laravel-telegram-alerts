@@ -4,7 +4,7 @@ Dependencies: GlitchTip project + API token (per app); real-client-IP capture be
 
 ## Background
 
-Today an alert fired for rozkalns.xyz (`CorruptComponentPayloadException`). Acting on it meant SSH-ing into the server, remembering the right log paths, reconstructing which IP was responsible, eyeballing its request pattern to decide *bot vs. genuine error*, and — only then — hand-typing a `cscli` ban. Every alert is the same manual ritual, and the commands are easy to get wrong — banning the wrong IP is a real risk (a Cloudflare edge IP would take all sites down).
+Today an alert fired for example.com (`CorruptComponentPayloadException`). Acting on it meant SSH-ing into the server, remembering the right log paths, reconstructing which IP was responsible, eyeballing its request pattern to decide *bot vs. genuine error*, and — only then — hand-typing a `cscli` ban. Every alert is the same manual ritual, and the commands are easy to get wrong — banning the wrong IP is a real risk (a Cloudflare edge IP would take all sites down).
 
 The alert already knows almost everything needed to triage: the offending client IP, the URL, the environment, and the GlitchTip issue. This feature turns a Telegram alert into a one-click **incident triage page** — a per-incident URL, linked from the alert, that shows copy-paste investigation commands (pre-filled with the IP) and a single guarded ban command. It compresses "alert → SSH → investigate → decide → ban" into "tap link → read → copy → paste."
 
@@ -86,14 +86,14 @@ Add an IP line to both alert formatters.
 
 **Example (error alert):**
 ```
-🚨 [rozkalns.xyz] Error
+🚨 [example.com] Error
 
 `Livewire encountered corrupt data…`
 
 📄 `vendor/livewire/.../Checksum.php:30`
 💥 `CorruptComponentPayloadException`
 🌐 162.214.66.67   (dedi-1942424.grandfant.com)
-📍 https://rozkalns.xyz (production)
+📍 https://example.com (production)
 🕐 2026-06-14 10:55:41 UTC
 
          [ 🔍 Triage ]
@@ -113,7 +113,7 @@ Add an IP line to both alert formatters.
 Display-only. Sections:
 
 ```
-Incident — rozkalns.xyz                      [open in GlitchTip ↗]
+Incident — example.com                      [open in GlitchTip ↗]
 CorruptComponentPayloadException · 91× · first 06-12 · last 06-14
 
 Client: 162.214.66.67  (dedi-1942424.grandfant.com)
