@@ -448,6 +448,17 @@ The footer's `🏷️` release comes from `telegram-alerts.release` (`TELEGRAM_A
 
 The footer's `🔎` line is the ID of the request, command or job that sent the alert, read from Laravel's `Context` under `request_id`. [rozkalns/laravel-request-id](https://github.com/Rozkalns/laravel-request-id) puts it there, and any app can set it with `Context::add('request_id', $id)`. The same ID is on the request's log lines and its error page, so an alert leads straight to them. An app that sets none gets no `🔎` line.
 
+## Sending from a shell script
+
+`bin/telegram-send` sends one HTML message file, for scripts and scheduled tasks that have no PHP. It needs only `bash` and `curl`, and reads `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` from the environment. It is not part of the Composer package; download it:
+
+```bash
+curl -fsSL -o telegram-send https://raw.githubusercontent.com/Rozkalns/laravel-telegram-alerts/main/bin/telegram-send
+bash telegram-send message.html
+```
+
+It prints the HTTP code. If that is not 200, it also prints Telegram's answer and exits with 1. A message can have at most 4,096 characters, and `&`, `<` and `>` in the text must be escaped.
+
 ## Configuration
 
 Publish the config to customize:

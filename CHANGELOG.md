@@ -2,6 +2,12 @@
 
 All notable changes to `rozkalns/laravel-telegram-alerts` will be documented in this file.
 
+## Unreleased
+
+### Added
+
+- **`bin/telegram-send`**, a shell script that sends one HTML message file, for scripts and scheduled tasks without PHP. It is not part of the Composer package, so apps have nothing to do.
+
 ## v0.12.1
 
 ### Added
